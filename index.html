@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Natija IT — Super Admin Boshqaruv Markazi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #090711;
+      color: #f8fafc;
+      margin: 0;
+    }
+    .super-hero {
+      background: linear-gradient(120deg, #4c1d95 0%, #86198f 52%, #b91c1c 100%);
+    }
+    .dark-card {
+      background: rgba(23, 19, 38, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .btn-pink-grad {
+      background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+    }
+    .btn-green-grad {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+    .btn-amber-grad {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+    }
+    .code-editor {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #07050e;
+      color: #bef264;
+      line-height: 1.5;
+    }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      header, .no-print { display: none !important; }
+      #qrCardsGrid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 12px !important; }
+      .qr-tile { border: 1.5px solid #222 !important; background: #fff !important; color: #000 !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- SUPER ADMIN KIRISH OYNASI -->
+  <div id="saLoginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="dark-card max-w-sm w-full rounded-3xl p-8 space-y-4 shadow-2xl">
+      <div class="w-14 h-14 rounded-2xl btn-pink-grad flex items-center justify-center text-white text-2xl mx-auto shadow-lg">
+        <i class="fa-solid fa-crown"></i>
+      </div>
+      <div class="text-center">
+        <h1 class="text-xl font-extrabold">Super Admin Kirish</h1>
+        <p class="text-xs text-white/60 mt-1">Boshqaruv markaziga kirish parolini kiriting</p>
+      </div>
+      <input type="password" id="saPassInput" onkeydown="if(event.key==='Enter') saLogin()" placeholder="Super Admin paroli (mas: 1234)" class="w-full bg-[#0d0a17] border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-pink-500">
+      <button onclick="saLogin()" class="w-full btn-pink-grad text-white py-3 rounded-xl font-extrabold text-sm shadow-lg active:scale-95 transition">
+        Kirish
+      </button>
+    </div>
+  </div>
+
+  <!-- ASOSIY SUPER ADMIN MARKAZI -->
+  <div id="saApp" class="hidden">
+    <header class="super-hero text-white border-b border-white/10 shadow-xl">
+      <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-white/75 font-extrabold">
+            FOOZEE • TABLES QR + STATUS + CODE STUDIO
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold mt-0.5">Natija IT — Super Admin Boshqaruv Markazi</h1>
+          <p class="text-xs text-white/80 mt-1">Restoran oching, stollar qo‘shing, Bo‘sh/Band holatini boshqaring va QR kodlarni chiqaring</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <a id="linkToAdmin" href="admin.html" class="bg-white/15 hover:bg-white/25 px-4 py-2 rounded-xl text-xs font-extrabold">
+            Restoran Admin
+          </a>
+          <button type="button" onclick="openLiveMenuWindow(selectedShopSlug, '1')" class="bg-white/15 hover:bg-white/25 px-4 py-2 rounded-xl text-xs font-extrabold">
+            Jonli Menyuni Ochish
+          </button>
+          <button onclick="saLogout()" class="bg-black/30 hover:bg-black/45 px-4 py-2 rounded-xl text-xs font-extrabold">
+            Chiqish
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+      <!-- STATISTIKA KARTALARI -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="dark-card rounded-2xl p-5">
+          <div class="text-xs text-white/60 font-semibold">Jami muassasa</div>
+          <div id="statShopsCount" class="text-3xl font-extrabold text-white mt-2">0</div>
+        </div>
+        <div class="dark-card rounded-2xl p-5">
+          <div class="text-xs text-white/60 font-semibold">Faol obuna</div>
+          <div id="statActiveCount" class="text-3xl font-extrabold text-emerald-400 mt-2">0</div>
+        </div>
+        <div class="dark-card rounded-2xl p-5">
+          <div class="text-xs text-white/60 font-semibold">Stollar (Bo'sh / Band)</div>
+          <div id="statTablesRatio" class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-2">0 Bo'sh / 0 Band</div>
+        </div>
+        <div class="dark-card rounded-2xl p-5">
+          <div class="text-xs text-white/60 font-semibold">Buyurtmalar tushumi</div>
+          <div id="statMonthlyRevenue" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2">0 so'm</div>
+        </div>
+      </section>
+
+      <!-- STOLLAR QO'SHISH, HOLAT VA QR KODLAR -->
+      <section class="dark-card rounded-3xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h2 class="text-lg font-extrabold flex items-center gap-2">
+              <span class="text-amber-400">🪑</span>
+              <span>Stollar Qo‘shish, Holat (Bo‘sh / Band) va QR Kodlar</span>
+            </h2>
+            <p class="text-xs text-white/60 mt-0.5">Har bir stolning Bo‘sh/Band holatini boshqaring va QR kodini chop eting. QR skaner qilinganda o‘sha stol raqami bilan kiradi.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="saShopSelect" onchange="onSaShopChange()" class="bg-[#0d0a17] border border-white/15 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white focus:outline-none">
+              <option value="firdav-kabob">FIRDAV KABOB (firdav-kabob)</option>
+            </select>
+            <button onclick="window.print()" class="bg-sky-500 hover:bg-sky-400 text-gray-950 px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-print"></i> QR Kodlarni Chop Etish
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print">
+          <div class="bg-[#0d0a17] border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold text-amber-300">1. Bitta stol qo‘shish</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" id="saSingleNum" placeholder="Raqami (mas: 5)" class="bg-[#171326] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold">
+              <input type="text" id="saSingleLabel" placeholder="Nomi / Zona (mas: 5-stol)" class="bg-[#171326] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white">
+              <button onclick="saAddSingleTable()" class="btn-pink-grad text-white rounded-xl px-4 py-2.5 text-xs font-extrabold shadow">
+                + Stol qo‘shish
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-[#0d0a17] border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold text-emerald-300">2. Ketma-ket stollar yaratish (masalan: 1 dan 25 gacha)</div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <input type="number" id="saFromNum" min="1" max="500" value="1" class="bg-[#171326] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold">
+              <input type="number" id="saToNum" min="1" max="500" value="10" class="bg-[#171326] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold">
+              <button onclick="saAddRangeTables()" class="btn-green-grad text-white rounded-xl px-4 py-2.5 text-xs font-extrabold shadow">
+                <i class="fa-solid fa-qrcode mr-1"></i> Yaratish
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="qrCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1"></div>
+      </section>
+
+      <!-- YANGI RESTORAN OCHISH -->
+      <section class="dark-card rounded-3xl p-6 space-y-4 no-print">
+        <h2 class="text-base font-extrabold">+ Yangi restoran ochish</h2>
+        <form id="createShopForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input type="text" id="newShopName" required placeholder="Restoran nomi" class="bg-[#0d0a17] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold">
+          <input type="text" id="newShopSlug" required placeholder="Slug (mas: firdav-kabob)" class="bg-[#0d0a17] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white">
+          <input type="text" id="newShopLogin" required placeholder="Admin login" class="bg-[#0d0a17] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white">
+          <input type="text" id="newShopPass" required placeholder="Admin parol" class="bg-[#0d0a17] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white">
+          <input type="text" id="newShopWifi" placeholder="Wi-Fi (mas: Guest / 12345678)" class="bg-[#0d0a17] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white">
+          <button type="submit" class="btn-pink-grad text-white rounded-xl px-4 py-2.5 text-xs font-extrabold shadow">
+            Restoran qo‘shish
+          </button>
+        </form>
+      </section>
+
+      <!-- TANLANGAN RESTORAN HTML / CSS / JS KODI -->
+      <section class="dark-card rounded-3xl p-6 space-y-4 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold flex items-center gap-2">
+              <span class="text-amber-400">&lt;/&gt;</span>
+              <span>Tanlangan Restoran HTML / CSS Kodi</span>
+            </h2>
+            <p class="text-xs text-white/60 mt-0.5">Yangi restoran ochganingizda shu yerda uning o‘z kodi ko‘rinadi. Kodni o‘zgartirib saqlasangiz, bazaga saqlanadi.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="codeShopSelect" onchange="onCodeShopChange()" class="bg-[#0d0a17] border border-white/15 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white focus:outline-none">
+              <option value="firdav-kabob">FIRDAV KABOB (firdav-kabob)</option>
+            </select>
+            <button type="button" onclick="openLiveMenuWindow(codeShopSlug, '1')" class="bg-purple-700 hover:bg-purple-600 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-up-right-from-square"></i> Jonli menyuda ko‘rish
+            </button>
+          </div>
+        </div>
+
+        <textarea id="shopCustomCodeArea" rows="16" spellcheck="false" class="code-editor w-full rounded-2xl p-4 text-xs border border-white/10 focus:outline-none focus:border-purple-500"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div id="codeSaveStatus" class="text-xs text-white/60 flex items-center gap-2">
+            <span class="w-4 h-4 rounded bg-emerald-500/20 text-emerald-300 inline-flex items-center justify-center text-[10px] font-extrabold">✓</span>
+            <span id="codeStatusText">Tayyor. Kodni tahrirlab saqlashingiz mumkin.</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="resetShopTemplateCode()" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold">
+              Shablon kodini qayta yaratish
+            </button>
+            <button type="button" onclick="saveShopCustomCode()" class="btn-amber-grad text-gray-950 px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-floppy-disk"></i> Kodni saqlash va jonli menyuga qo‘llash
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESTORANLAR KARTOCHKALARI RO'YXATI -->
+      <section id="shopsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 no-print"></section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE SOZLAMALARI — O'ZINGIZNING URL VA ANON KEY NI SHU YERGA QO'YING
+    // =========================================================================
+    const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
+
+    // Boshqa alohida repo manzillari (agar alohida ochgan bo'lsangiz, URL larini shu yerda yangilang)
+    const LIVE_MENU_BASE_URL = "https://islombek07052013-coder.github.io/NATIJA-IT-MENU/";
+    const ADMIN_PANEL_URL = "https://islombek07052013-coder.github.io/NATIJA-IT-ADMIN/";
+    // =========================================================================
+
+    document.getElementById("linkToAdmin").href = ADMIN_PANEL_URL;
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allShops = [];
+    let selectedShopSlug = "firdav-kabob";
+    let codeShopSlug = "firdav-kabob";
+
+    function buildDefaultShopCode(slug) {
+      return `<!-- ${slug} jonli menyu maxsus kodi -->\n<div id="custom-banner">Restoran: ${slug}</div>`;
+    }
+
+    function getMenuUrl(slug, table = "1") {
+      const sep = LIVE_MENU_BASE_URL.includes("?") ? "&" : "?";
+      return `${LIVE_MENU_BASE_URL}${sep}shop=${encodeURIComponent(slug)}&table=${encodeURIComponent(table)}`;
+    }
+
+    window.openLiveMenuWindow = (slug, table = "1") => {
+      const targetSlug = slug || codeShopSlug || selectedShopSlug || "firdav-kabob";
+      const found = allShops.find((s) => (s.slug || s.id) === targetSlug);
+      if (found?.custom_code && found.custom_code.includes("<html")) {
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.open();
+          win.document.write(found.custom_code);
+          win.document.close();
+          return;
+        }
+      }
+      window.open(getMenuUrl(targetSlug, table), "_blank");
+    };
+
+    window.saLogin = () => {
+      const passVal = document.getElementById("saPassInput").value.trim();
+      if (!passVal) return alert("Parolni kiriting!");
+      if (passVal !== "1234" && passVal !== "admin777") {
+        return alert("❌ Parol noto‘g‘ri! (1234 kiriting)");
+      }
+      sessionStorage.setItem("nit_super_auth", "1");
+      bootSuperAdmin();
+    };
+
+    window.saLogout = () => {
+      sessionStorage.removeItem("nit_super_auth");
+      location.reload();
+    };
+
+    async function bootSuperAdmin() {
+      document.getElementById("saLoginBox").classList.add("hidden");
+      document.getElementById("saApp").classList.remove("hidden");
+      await refreshShops();
+      await refreshTables(selectedShopSlug);
+      await refreshRevenue();
+      subscribeRealtime();
+    }
+
+    async function refreshShops() {
+      const { data, error } = await sb.from("restaurants").select("*").order("created_at", { ascending: false });
+      if (error) {
+        console.error("Restaurants load error:", error.message);
+        return;
+      }
+      const shops = data && data.length ? data : [{
+        id: "firdav-kabob",
+        slug: "firdav-kabob",
+        name: "FIRDAV KABOB",
+        login: "islom",
+        password: "islom",
+        wifi: "Guest_WiFi / Kodsiz",
+        active: true
+      }];
+
+      allShops = shops;
+
+      const optsHtml = shops.map((s) => {
+        const sl = s.slug || s.id;
+        return `<option value="${sl}">${(s.name || sl).toUpperCase()} (${sl})</option>`;
+      }).join("");
+
+      const saSel = document.getElementById("saShopSelect");
+      saSel.innerHTML = optsHtml;
+      saSel.value = shops.some((s) => (s.slug || s.id) === selectedShopSlug) ? selectedShopSlug : (shops[0].slug || shops[0].id);
+      selectedShopSlug = saSel.value;
+
+      const codeSel = document.getElementById("codeShopSelect");
+      codeSel.innerHTML = optsHtml;
+      codeSel.value = shops.some((s) => (s.slug || s.id) === codeShopSlug) ? codeShopSlug : (shops[0].slug || shops[0].id);
+      codeShopSlug = codeSel.value;
+
+      if (!document.getElementById("shopCustomCodeArea").value.trim()) {
+        loadCodeEditorForShop(codeShopSlug);
+      }
+
+      renderShopCards(shops);
+      document.getElementById("statShopsCount").innerText = shops.length;
+      document.getElementById("statActiveCount").innerText = shops.filter((s) => s.active !== false).length;
+    }
+
+    function renderShopCards(shops) {
+      const cardsGrid = document.getElementById("shopsCardsGrid");
+      cardsGrid.innerHTML = shops.map((s) => {
+        const slug = s.slug || s.id;
+        const name = s.name || slug;
+        const isActive = s.active !== false;
+        const login = s.login || "islom";
+        const password = s.password || "islom";
+        const wifi = s.wifi || "Guest_WiFi / Kodsiz";
+
+        return `
+          <div class="dark-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300">
+                RESTAURANT • PRO
+              </span>
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${isActive ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">
+                ${isActive ? "Faol" : "Nofaol"}
+              </span>
+            </div>
+
+            <div>
+              <div class="text-base font-extrabold text-white">${name}</div>
+              <div class="text-xs text-white/55 mt-0.5">Slug: <span class="text-white/80">${slug}</span></div>
+            </div>
+
+            <div class="bg-[#0d0a17] border border-white/10 rounded-2xl p-3.5 text-xs space-y-1 text-white/75">
+              <div>Login: <b class="text-white">${login}</b> | Parol: <b class="text-white">${password}</b></div>
+              <div>Wi-Fi: <b class="text-white">${wifi}</b></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="selectShopInCodeStudio('${slug}')" class="text-xs font-extrabold text-amber-300 hover:text-amber-200">
+                Kodni ochish →
+              </button>
+              <button type="button" onclick="openLiveMenuWindow('${slug}', '1')" class="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl text-xs font-bold">
+                Menyu
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function loadCodeEditorForShop(slug) {
+      codeShopSlug = slug;
+      const found = allShops.find((s) => (s.slug || s.id) === slug);
+      document.getElementById("shopCustomCodeArea").value = found?.custom_code || buildDefaultShopCode(slug);
+      document.getElementById("codeStatusText").innerText = `"${slug}" uchun kod yuklandi.`;
+    }
+
+    window.onCodeShopChange = () => {
+      loadCodeEditorForShop(document.getElementById("codeShopSelect").value);
+    };
+
+    window.selectShopInCodeStudio = (slug) => {
+      document.getElementById("codeShopSelect").value = slug;
+      loadCodeEditorForShop(slug);
+      document.getElementById("shopCustomCodeArea").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.resetShopTemplateCode = () => {
+      document.getElementById("shopCustomCodeArea").value = buildDefaultShopCode(codeShopSlug);
+      document.getElementById("codeStatusText").innerText = `Shablon kodi qayta yaratildi ("${codeShopSlug}"). Saqlashni unutmang.`;
+    };
+
+    window.saveShopCustomCode = async () => {
+      const codeVal = document.getElementById("shopCustomCodeArea").value;
+      const { error } = await sb.from("restaurants").update({ custom_code: codeVal }).eq("slug", codeShopSlug);
+      if (error) return alert("❌ Saqlashda xatolik: " + error.message);
+      document.getElementById("codeStatusText").innerText = `Saqlandi! "${codeShopSlug}" kodi Supabase bazaga yozildi.`;
+      await refreshShops();
+      alert(`✅ "${codeShopSlug}" kodi saqlandi!`);
+    };
+
+    window.onSaShopChange = async () => {
+      selectedShopSlug = document.getElementById("saShopSelect").value;
+      await refreshTables(selectedShopSlug);
+    };
+
+    async function refreshTables(slug) {
+      const { data, error } = await sb.from("tables").select("*").eq("shop_slug", slug);
+      if (error) return;
+      const rows = (data || []).sort((a, b) => Number(a.table_number) - Number(b.table_number));
+
+      const freeCnt = rows.filter((r) => r.status !== "occupied").length;
+      const occCnt = rows.filter((r) => r.status === "occupied").length;
+      document.getElementById("statTablesRatio").innerText = `${freeCnt} Bo'sh / ${occCnt} Band`;
+
+      const shopTitle = (document.getElementById("saShopSelect").selectedOptions[0]?.text || slug).split("(")[0].trim();
+      const grid = document.getElementById("qrCardsGrid");
+
+      if (!rows.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-white/50 text-center py-6">Bu restoran uchun hali stol qo‘shilmagan. Yuqoridan stol yarating.</div>`;
+        return;
+      }
+
+      grid.innerHTML = rows.map((t) => {
+        const isOcc = t.status === "occupied";
+        const link = getMenuUrl(slug, t.table_number);
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(link)}`;
+        return `
+          <div class="qr-tile bg-[#0d0a17] border border-white/10 rounded-2xl p-4 flex flex-col items-center text-center space-y-2.5">
+            <div class="w-full flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-amber-300 truncate">${shopTitle}</span>
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${isOcc ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/20 text-emerald-300"}">
+                ${isOcc ? "Band" : "Bo'sh"}
+              </span>
+            </div>
+            <div class="text-base font-extrabold text-white">${t.label || ("Stol #" + t.table_number)}</div>
+            <img src="${qrUrl}" class="w-36 h-36 rounded-xl bg-white p-1.5">
+            <div class="text-[10px] text-white/45 break-all px-1">${link}</div>
+            <div class="no-print w-full space-y-1.5 pt-1">
+              <button onclick="saToggleTable('${t.id}', '${t.status || "free"}')" class="w-full ${isOcc ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300" : "bg-rose-500/20 hover:bg-rose-500/30 text-rose-300"} py-2 rounded-xl text-xs font-extrabold">
+                ${isOcc ? "Bo'sh qilish" : "Band qilish"}
+              </button>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openLiveMenuWindow('${slug}', '${t.table_number}')" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2 rounded-xl text-[11px] font-bold">
+                  Menyuni ochish
+                </button>
+                <button onclick="saDeleteTable('${t.id}')" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 px-3 py-2 rounded-xl text-[11px] font-bold">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.saAddSingleTable = async () => {
+      const code = document.getElementById("saSingleNum").value.trim();
+      if (!code) return alert("Stol raqamini kiriting!");
+      const label = document.getElementById("saSingleLabel").value.trim() || `Stol #${code}`;
+      await sb.from("tables").upsert({
+        id: `${selectedShopSlug}__${code}`,
+        shop_slug: selectedShopSlug,
+        table_number: String(code),
+        label,
+        status: "free"
+      });
+      document.getElementById("saSingleNum").value = "";
+      document.getElementById("saSingleLabel").value = "";
+      await refreshTables(selectedShopSlug);
+    };
+
+    window.saAddRangeTables = async () => {
+      const fromN = Number(document.getElementById("saFromNum").value);
+      const toN = Number(document.getElementById("saToNum").value);
+      if (!fromN || !toN || fromN > toN || (toN - fromN) > 200) return alert("To‘g‘ri oraliq kiriting!");
+      const batch = [];
+      for (let i = fromN; i <= toN; i++) {
+        batch.push({
+          id: `${selectedShopSlug}__${i}`,
+          shop_slug: selectedShopSlug,
+          table_number: String(i),
+          label: `Stol #${i}`,
+          status: "free"
+        });
+      }
+      await sb.from("tables").upsert(batch);
+      await refreshTables(selectedShopSlug);
+      alert(`✅ ${fromN}-stoldan ${toN}-stolgacha QR kodlar yaratildi!`);
+    };
+
+    window.saToggleTable = async (id, curStatus) => {
+      const next = curStatus === "occupied" ? "free" : "occupied";
+      await sb.from("tables").update({ status: next }).eq("id", id);
+      await refreshTables(selectedShopSlug);
+    };
+
+    window.saDeleteTable = async (id) => {
+      if (!confirm("Stol o‘chirilsinmi?")) return;
+      await sb.from("tables").delete().eq("id", id);
+      await refreshTables(selectedShopSlug);
+    };
+
+    async function refreshRevenue() {
+      const { data } = await sb.from("orders").select("total");
+      const sum = (data || []).reduce((acc, row) => acc + Number(row.total || 0), 0);
+      document.getElementById("statMonthlyRevenue").innerText = `${sum.toLocaleString("uz-UZ")} so'm`;
+    }
+
+    function subscribeRealtime() {
+      sb.channel("super-admin-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "restaurants" }, () => refreshShops())
+        .on("postgres_changes", { event: "*", schema: "public", table: "tables" }, () => refreshTables(selectedShopSlug))
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => refreshRevenue())
+        .subscribe();
+    }
+
+    document.getElementById("createShopForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newShopName").value.trim();
+      const slug = document.getElementById("newShopSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+      const login = document.getElementById("newShopLogin").value.trim();
+      const password = document.getElementById("newShopPass").value.trim();
+      const wifi = document.getElementById("newShopWifi").value.trim() || "Guest_WiFi / Kodsiz";
+      if (!name || !slug || !login || !password) return;
+
+      const { error } = await sb.from("restaurants").upsert({
+        id: slug,
+        slug,
+        name,
+        login,
+        password,
+        wifi,
+        custom_code: buildDefaultShopCode(slug),
+        active: true
+      });
+      if (error) return alert("❌ Xatolik: " + error.message);
+
+      selectedShopSlug = slug;
+      codeShopSlug = slug;
+      e.target.reset();
+      await refreshShops();
+      await refreshTables(slug);
+      loadCodeEditorForShop(slug);
+      alert("✅ Yangi restoran qo‘shildi!");
+    });
+
+    if (sessionStorage.getItem("nit_super_auth") === "1") bootSuperAdmin();
+  </script>
+</body>
+</html>
