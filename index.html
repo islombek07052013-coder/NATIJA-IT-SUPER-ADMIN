@@ -12,7 +12,6 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
   <div class="max-w-6xl mx-auto px-4 py-8">
-    <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
@@ -28,7 +27,6 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <!-- Yangi restoran qo'shish formasi -->
       <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit">
         <h2 class="text-lg font-semibold text-white mb-4">Yangi restoran qo‘shish</h2>
         <form id="restaurantForm" class="space-y-4">
@@ -71,7 +69,6 @@
         <p id="formMsg" class="text-xs mt-3 text-emerald-400 min-h-[18px]"></p>
       </div>
 
-      <!-- Restoranlar ro'yxati -->
       <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-semibold text-white">Ulangan restoranlar (<span id="countBadge">0</span>)</h2>
@@ -88,13 +85,13 @@
     </div>
   </div>
 
-  <!-- MENYU DIZAYNI VA KOD TAHRIRLASH MODALI -->
+  <!-- MENYU DIZAYNI VA TO'LIQ KOD TAHRIRLASH MODALI -->
   <div id="designModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 max-h-[92vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
-          <h3 class="text-lg font-bold text-white" id="modalShopTitle">Menyu dizayni va sozlamalar</h3>
-          <p class="text-xs text-slate-400">O‘zgarishlar mijoz menyusida darhol ko‘rinadi</p>
+          <h3 class="text-lg font-bold text-white" id="modalShopTitle">Menyu dizayni va kodi</h3>
+          <p class="text-xs text-slate-400">O‘zgarishlar saqlangan zahoti mijoz menyusida ko‘rinadi</p>
         </div>
         <button onclick="closeDesignModal()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
           Yopish
@@ -149,13 +146,18 @@
       </div>
 
       <div>
-        <label class="block text-xs text-emerald-400 font-semibold mb-1">Maxsus CSS / Dizayn kodi (ixtiyoriy)</label>
-        <textarea id="mCustomCss" rows="4" placeholder="Masalan: .hero-banner { background: linear-gradient(135deg, #0f172a, #be123c); }"
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs text-emerald-400 font-semibold">Maxsus Menyu Kodi (To‘liq HTML/CSS/JS yoki CSS stil)</label>
+          <button type="button" onclick="document.getElementById('mCustomCode').value=''" class="text-[11px] text-slate-400 hover:text-rose-400 cursor-pointer">
+            Tozalash
+          </button>
+        </div>
+        <textarea id="mCustomCode" rows="7" placeholder="Bu yerga to‘liq maxsus HTML menyu kodini (<div>...</div>) yoki CSS stil kodini yozishingiz mumkin..."
           class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-500"></textarea>
       </div>
 
       <button onclick="saveDesignConfig()" id="saveDesignBtn"
-        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
         Dizayn va sozlamalarni saqlash
       </button>
     </div>
@@ -255,7 +257,12 @@
       document.getElementById("modalShopTitle").textContent = shop.name + " — Menyu Dizayni";
 
       let cfg = {};
-      try { cfg = JSON.parse(shop.custom_code || "{}"); } catch { cfg = { customCss: shop.custom_code || "" }; }
+      const raw = (shop.custom_code || "").trim();
+      if (raw.startsWith("<")) {
+        cfg = { fullHtml: raw };
+      } else {
+        try { cfg = JSON.parse(raw || "{}"); } catch { cfg = { customCss: raw }; }
+      }
 
       document.getElementById("mPhone").value = cfg.phone || "";
       document.getElementById("mHours").value = cfg.hours || "Ish vaqti: 09:00 — 23:00";
@@ -264,7 +271,7 @@
       document.getElementById("mDesc").value = cfg.description || "";
       document.getElementById("mIg").value = cfg.instagram || "";
       document.getElementById("mTg").value = cfg.telegram || "";
-      document.getElementById("mCustomCss").value = cfg.customCss || "";
+      document.getElementById("mCustomCode").value = cfg.fullHtml || cfg.customCss || "";
 
       document.getElementById("designModal").classList.remove("hidden");
     }
@@ -279,6 +286,9 @@
       btn.disabled = true;
       btn.textContent = "Saqlanmoqda...";
 
+      const codeVal = document.getElementById("mCustomCode").value.trim();
+      const isFullHtml = codeVal.startsWith("<");
+
       const cfg = {
         phone: document.getElementById("mPhone").value.trim(),
         hours: document.getElementById("mHours").value.trim(),
@@ -287,7 +297,8 @@
         description: document.getElementById("mDesc").value.trim(),
         instagram: document.getElementById("mIg").value.trim(),
         telegram: document.getElementById("mTg").value.trim(),
-        customCss: document.getElementById("mCustomCss").value.trim()
+        fullHtml: isFullHtml ? codeVal : "",
+        customCss: !isFullHtml ? codeVal : ""
       };
 
       const { error } = await db.from("restaurants").update({ custom_code: JSON.stringify(cfg) }).eq("id", id);
