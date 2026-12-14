@@ -20,7 +20,7 @@
           Supabase Realtime Faol
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold text-white">Natija IT — Super Admin</h1>
-        <p class="text-sm text-slate-400 mt-1">Restoranlar va filiallarni markazlashgan bazadan boshqarish paneli</p>
+        <p class="text-sm text-slate-400 mt-1">Restoranlar, menyu dizaynlari va kirish kalitlarini boshqarish</p>
       </div>
       <div id="statusBox" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
         Ulanmoqda...
@@ -42,13 +42,12 @@
             <label class="block text-xs text-slate-400 mb-1">Slug (unikal manzil kodi) *</label>
             <input id="rSlug" type="text" required placeholder="Masalan: firdavs-kabob"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            <p class="text-[11px] text-slate-500 mt-1">Faqat kichik lotin harflari, raqam va chiziqcha (-)</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Admin login *</label>
-              <input id="rLogin" type="text" required placeholder="firdavs_admin"
+              <input id="rLogin" type="text" required placeholder="islom"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
             </div>
             <div>
@@ -62,12 +61,6 @@
             <label class="block text-xs text-slate-400 mb-1">Wi-Fi ma’lumoti</label>
             <input id="rWifi" type="text" placeholder="Firdavs_WiFi / parol123"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Qo‘shimcha kod / izoh</label>
-            <textarea id="rCustomCode" rows="2" placeholder="Ixtiyoriy sozlama yoki eslatma..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
           </div>
 
           <button type="submit" id="saveBtn"
@@ -95,305 +88,93 @@
     </div>
   </div>
 
-  <script>
-    const SUPABASE_URL = "https://rygwirvborhxuradleis.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_VFIT3lpcW1bE67wpz-Ok4g_xknPxxB7";
-
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    const statusBox = document.getElementById("statusBox");
-    const restaurantsList = document.getElementById("restaurantsList");
-    const countBadge = document.getElementById("countBadge");
-    const form = document.getElementById("restaurantForm");
-    const formMsg = document.getElementById("formMsg");
-    const saveBtn = document.getElementById("saveBtn");
-
-    function slugify(text) {
-      return text
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-");
-    }
-
-    document.getElementById("rName").addEventListener("input", (e) => {
-      const slugInput = document.getElementById("rSlug");
-      if (!slugInput.dataset.manual) {
-        slugInput.value = slugify(e.target.value);
-      }
-    });
-
-    document.getElementById("rSlug").addEventListener("input", (e) => {
-      e.target.dataset.manual = e.target.value.trim() ? "1" : "";
-      e.target.value = slugify(e.target.value);
-    });
-
-    function setStatus(ok, text) {
-      statusBox.textContent = text;
-      statusBox.className = ok
-        ? "text-xs px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300"
-        : "text-xs px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300";
-    }
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    async function loadRestaurants() {
-      const { data, error } = await db
-        .from("restaurants")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        setStatus(false, "Baza xatosi: " + error.message);
-        restaurantsList.innerHTML = `<div class="text-sm text-rose-400 py-6 text-center">Yuklashda xato: ${escapeHtml(error.message)}</div>`;
-        return;
-      }
-
-      setStatus(true, "Baza ulandi");
-      const rows = data || [];
-      countBadge.textContent = rows.length;
-
-      if (rows.length === 0) {
-        restaurantsList.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">Hozircha restoran qo‘shilmagan. Chap formadan birinchisini qo‘shing.</div>`;
-        return;
-      }
-
-      restaurantsList.innerHTML = rows.map((r) => `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-950 border border-slate-800">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-semibold text-white text-base">${escapeHtml(r.name)}</span>
-              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono">${escapeHtml(r.slug)}</span>
-              <span class="text-xs px-2 py-0.5 rounded ${r.active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
-                ${r.active ? "Faol" : "O‘chirilgan"}
-              </span>
-            </div>
-            <div class="text-xs text-slate-400">
-              Login: <span class="text-slate-200 font-mono">${escapeHtml(r.login)}</span> •
-              Parol: <span class="text-slate-200 font-mono">${escapeHtml(r.password)}</span> •
-              Wi-Fi: <span class="text-slate-300">${escapeHtml(r.wifi || "-")}</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="toggleActive('${escapeHtml(r.id)}', ${!r.active})"
-              class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-              ${r.active ? "To‘xtatish" : "Yoqish"}
-            </button>
-            <button onclick="deleteRestaurant('${escapeHtml(r.id)}', '${escapeHtml(r.name)}')"
-              class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer">
-              O‘chirish
-            </button>
-          </div>
+  <!-- MENYU DIZAYNI VA KOD TAHRIRLASH MODALI -->
+  <div id="designModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-white" id="modalShopTitle">Menyu dizayni va sozlamalar</h3>
+          <p class="text-xs text-slate-400">O‘zgarishlar mijoz menyusida darhol ko‘rinadi</p>
         </div>
-      `).join("");
-    }
+        <button onclick="closeDesignModal()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+          Yopish
+        </button>
+      </div>
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      formMsg.textContent = "";
-      formMsg.className = "text-xs mt-3 text-emerald-400 min-h-[18px]";
+      <input type="hidden" id="editShopId" />
 
-      const name = document.getElementById("rName").value.trim();
-      const slug = slugify(document.getElementById("rSlug").value);
-      const login = document.getElementById("rLogin").value.trim();
-      const password = document.getElementById("rPassword").value.trim();
-      const wifi = document.getElementById("rWifi").value.trim() || "Guest_WiFi / Kodsiz";
-      const custom_code = document.getElementById("rCustomCode").value.trim();
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Telefon raqam</label>
+          <input id="mPhone" type="text" placeholder="+998 90 123 45 67"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Ish vaqti</label>
+          <input id="mHours" type="text" placeholder="Ish vaqti: 09:00 — 23:00"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+      </div>
 
-      if (!name || !slug || !login || !password) {
-        formMsg.textContent = "Majburiy maydonlarni to‘ldiring.";
-        formMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]";
-        return;
-      }
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Manzil</label>
+          <input id="mAddress" type="text" placeholder="Toshkent sh., ..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Asosiy tema rangi</label>
+          <input id="mThemeColor" type="color" value="#7e22ce"
+            class="w-full h-10 px-1 py-1 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer" />
+        </div>
+      </div>
 
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Saqlanmoqda...";
-
-      const record = {
-        id: "rest_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        name,
-        slug,
-        login,
-        password,
-        wifi,
-        custom_code,
-        active: true
-      };
-
-      const { error } = await db.from("restaurants").insert([record]);
-
-      saveBtn.disabled = false;
-      saveBtn.textContent = "Bazaga saqlash";
-
-      if (error) {
-        formMsg.textContent = "Xato: " + error.message;
-        formMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]";
-        return;
-      }
-
-      form.reset();
-      document.getElementById("rSlug").dataset.manual = "";
-      formMsg.textContent = `"${name}" bazaga qo‘shildi!`;
-      await loadRestaurants();
-    });
-
-    async function toggleActive(id, nextActive) {
-      const { error } = await db.from("restaurants").update({ active: nextActive }).eq("id", id);
-      if (error) {
-        alert("Holatni o‘zgartirishda xato: " + error.message);
-        return;
-      }
-      await loadRestaurants();
-    }
-
-    async function deleteRestaurant(id, name) {
-      if (!confirm(`"${name}" restoranini bazadan o‘chirmoqchimisiz?`)) return;
-      const { error } = await db.from("restaurants").delete().eq("id", id);
-      if (error) {
-        alert("O‘chirishda xato: " + error.message);
-        return;
-      }
-      await loadRestaurants();
-    }
-
-    db.channel("super-admin-restaurants")
-      .on("postgres_changes", { event: "*", schema: "public", table: "restaurants" }, () => {
-        loadRestaurants();
-      })
-      .subscribe();
-
-    loadRestaurants();
-  </script>
-</body>
-</html><!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Natija IT — Super Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; }
-  </style>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <div class="max-w-6xl mx-auto px-4 py-8">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          Supabase Realtime Faol
+        <label class="block text-xs text-slate-400 mb-1">Restoran haqida qisqa matn</label>
+        <input id="mDesc" type="text" placeholder="Milliy va yevropa taomlari..."
+          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Instagram havola</label>
+          <input id="mIg" type="url" placeholder="https://instagram.com/..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
         </div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-white">Natija IT — Super Admin</h1>
-        <p class="text-sm text-slate-400 mt-1">Restoranlar va filiallarni markazlashgan bazadan boshqarish paneli</p>
-      </div>
-      <div id="statusBox" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
-        Ulanmoqda...
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <!-- Yangi restoran qo'shish formasi -->
-      <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit">
-        <h2 class="text-lg font-semibold text-white mb-4">Yangi restoran qo‘shish</h2>
-        <form id="restaurantForm" class="space-y-4">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Restoran nomi *</label>
-            <input id="rName" type="text" required placeholder="Masalan: Firdavs Kabob"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Slug (unikal manzil kodi) *</label>
-            <input id="rSlug" type="text" required placeholder="Masalan: firdavs-kabob"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            <p class="text-[11px] text-slate-500 mt-1">Faqat kichik lotin harflari, raqam va chiziqcha (-)</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Admin login *</label>
-              <input id="rLogin" type="text" required placeholder="firdavs_admin"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Admin parol *</label>
-              <input id="rPassword" type="text" required placeholder="123456"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Wi-Fi ma’lumoti</label>
-            <input id="rWifi" type="text" placeholder="Firdavs_WiFi / parol123"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Qo‘shimcha kod / izoh</label>
-            <textarea id="rCustomCode" rows="2" placeholder="Ixtiyoriy sozlama yoki eslatma..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
-          </div>
-
-          <button type="submit" id="saveBtn"
-            class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
-            Bazaga saqlash
-          </button>
-        </form>
-        <p id="formMsg" class="text-xs mt-3 text-emerald-400 min-h-[18px]"></p>
-      </div>
-
-      <!-- Restoranlar ro'yxati -->
-      <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold text-white">Ulangan restoranlar (<span id="countBadge">0</span>)</h2>
-          <button onclick="loadRestaurants()"
-            class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
-            Yangilash
-          </button>
-        </div>
-
-        <div id="restaurantsList" class="space-y-3">
-          <div class="text-sm text-slate-400 py-8 text-center">Ma’lumotlar yuklanmoqda...</div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Telegram havola</label>
+          <input id="mTg" type="url" placeholder="https://t.me/..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
         </div>
       </div>
+
+      <div>
+        <label class="block text-xs text-emerald-400 font-semibold mb-1">Maxsus CSS / Dizayn kodi (ixtiyoriy)</label>
+        <textarea id="mCustomCss" rows="4" placeholder="Masalan: .hero-banner { background: linear-gradient(135deg, #0f172a, #be123c); }"
+          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-500"></textarea>
+      </div>
+
+      <button onclick="saveDesignConfig()" id="saveDesignBtn"
+        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+        Dizayn va sozlamalarni saqlash
+      </button>
     </div>
   </div>
 
   <script>
     const SUPABASE_URL = "https://rygwirvborhxuradleis.supabase.co";
     const SUPABASE_KEY = "sb_publishable_VFIT3lpcW1bE67wpz-Ok4g_xknPxxB7";
-
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const statusBox = document.getElementById("statusBox");
-    const restaurantsList = document.getElementById("restaurantsList");
-    const countBadge = document.getElementById("countBadge");
-    const form = document.getElementById("restaurantForm");
-    const formMsg = document.getElementById("formMsg");
-    const saveBtn = document.getElementById("saveBtn");
+    let allShops = [];
 
     function slugify(text) {
-      return text
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-");
+      return text.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-");
     }
 
     document.getElementById("rName").addEventListener("input", (e) => {
       const slugInput = document.getElementById("rSlug");
-      if (!slugInput.dataset.manual) {
-        slugInput.value = slugify(e.target.value);
-      }
+      if (!slugInput.dataset.manual) slugInput.value = slugify(e.target.value);
     });
 
     document.getElementById("rSlug").addEventListener("input", (e) => {
@@ -402,8 +183,9 @@
     });
 
     function setStatus(ok, text) {
-      statusBox.textContent = text;
-      statusBox.className = ok
+      const box = document.getElementById("statusBox");
+      box.textContent = text;
+      box.className = ok
         ? "text-xs px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300"
         : "text-xs px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300";
     }
@@ -415,27 +197,24 @@
     }
 
     async function loadRestaurants() {
-      const { data, error } = await db
-        .from("restaurants")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const { data, error } = await db.from("restaurants").select("*").order("created_at", { ascending: false });
+      const list = document.getElementById("restaurantsList");
 
       if (error) {
         setStatus(false, "Baza xatosi: " + error.message);
-        restaurantsList.innerHTML = `<div class="text-sm text-rose-400 py-6 text-center">Yuklashda xato: ${escapeHtml(error.message)}</div>`;
         return;
       }
 
       setStatus(true, "Baza ulandi");
-      const rows = data || [];
-      countBadge.textContent = rows.length;
+      allShops = data || [];
+      document.getElementById("countBadge").textContent = allShops.length;
 
-      if (rows.length === 0) {
-        restaurantsList.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">Hozircha restoran qo‘shilmagan. Chap formadan birinchisini qo‘shing.</div>`;
+      if (allShops.length === 0) {
+        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">Hozircha restoran qo‘shilmagan.</div>`;
         return;
       }
 
-      restaurantsList.innerHTML = rows.map((r) => `
+      list.innerHTML = allShops.map((r) => `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-950 border border-slate-800">
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
@@ -451,7 +230,11 @@
               Wi-Fi: <span class="text-slate-300">${escapeHtml(r.wifi || "-")}</span>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <button onclick="openDesignModal('${escapeHtml(r.id)}')"
+              class="text-xs px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-medium transition cursor-pointer">
+              Menyu Dizayni / Kod
+            </button>
             <button onclick="toggleActive('${escapeHtml(r.id)}', ${!r.active})"
               class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
               ${r.active ? "To‘xtatish" : "Yoqish"}
@@ -465,39 +248,81 @@
       `).join("");
     }
 
-    form.addEventListener("submit", async (e) => {
+    function openDesignModal(id) {
+      const shop = allShops.find((s) => s.id === id);
+      if (!shop) return;
+      document.getElementById("editShopId").value = shop.id;
+      document.getElementById("modalShopTitle").textContent = shop.name + " — Menyu Dizayni";
+
+      let cfg = {};
+      try { cfg = JSON.parse(shop.custom_code || "{}"); } catch { cfg = { customCss: shop.custom_code || "" }; }
+
+      document.getElementById("mPhone").value = cfg.phone || "";
+      document.getElementById("mHours").value = cfg.hours || "Ish vaqti: 09:00 — 23:00";
+      document.getElementById("mAddress").value = cfg.address || "";
+      document.getElementById("mThemeColor").value = cfg.themeColor || "#7e22ce";
+      document.getElementById("mDesc").value = cfg.description || "";
+      document.getElementById("mIg").value = cfg.instagram || "";
+      document.getElementById("mTg").value = cfg.telegram || "";
+      document.getElementById("mCustomCss").value = cfg.customCss || "";
+
+      document.getElementById("designModal").classList.remove("hidden");
+    }
+
+    function closeDesignModal() {
+      document.getElementById("designModal").classList.add("hidden");
+    }
+
+    async function saveDesignConfig() {
+      const id = document.getElementById("editShopId").value;
+      const btn = document.getElementById("saveDesignBtn");
+      btn.disabled = true;
+      btn.textContent = "Saqlanmoqda...";
+
+      const cfg = {
+        phone: document.getElementById("mPhone").value.trim(),
+        hours: document.getElementById("mHours").value.trim(),
+        address: document.getElementById("mAddress").value.trim(),
+        themeColor: document.getElementById("mThemeColor").value,
+        description: document.getElementById("mDesc").value.trim(),
+        instagram: document.getElementById("mIg").value.trim(),
+        telegram: document.getElementById("mTg").value.trim(),
+        customCss: document.getElementById("mCustomCss").value.trim()
+      };
+
+      const { error } = await db.from("restaurants").update({ custom_code: JSON.stringify(cfg) }).eq("id", id);
+
+      btn.disabled = false;
+      btn.textContent = "Dizayn va sozlamalarni saqlash";
+
+      if (error) {
+        alert("Saqlashda xato: " + error.message);
+        return;
+      }
+
+      closeDesignModal();
+      await loadRestaurants();
+    }
+
+    document.getElementById("restaurantForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const formMsg = document.getElementById("formMsg");
+      const saveBtn = document.getElementById("saveBtn");
       formMsg.textContent = "";
-      formMsg.className = "text-xs mt-3 text-emerald-400 min-h-[18px]";
 
       const name = document.getElementById("rName").value.trim();
       const slug = slugify(document.getElementById("rSlug").value);
       const login = document.getElementById("rLogin").value.trim();
       const password = document.getElementById("rPassword").value.trim();
       const wifi = document.getElementById("rWifi").value.trim() || "Guest_WiFi / Kodsiz";
-      const custom_code = document.getElementById("rCustomCode").value.trim();
-
-      if (!name || !slug || !login || !password) {
-        formMsg.textContent = "Majburiy maydonlarni to‘ldiring.";
-        formMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]";
-        return;
-      }
 
       saveBtn.disabled = true;
       saveBtn.textContent = "Saqlanmoqda...";
 
-      const record = {
+      const { error } = await db.from("restaurants").insert([{
         id: "rest_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        name,
-        slug,
-        login,
-        password,
-        wifi,
-        custom_code,
-        active: true
-      };
-
-      const { error } = await db.from("restaurants").insert([record]);
+        name, slug, login, password, wifi, custom_code: "{}", active: true
+      }]);
 
       saveBtn.disabled = false;
       saveBtn.textContent = "Bazaga saqlash";
@@ -508,35 +333,26 @@
         return;
       }
 
-      form.reset();
+      e.target.reset();
       document.getElementById("rSlug").dataset.manual = "";
       formMsg.textContent = `"${name}" bazaga qo‘shildi!`;
+      formMsg.className = "text-xs mt-3 text-emerald-400 min-h-[18px]";
       await loadRestaurants();
     });
 
     async function toggleActive(id, nextActive) {
-      const { error } = await db.from("restaurants").update({ active: nextActive }).eq("id", id);
-      if (error) {
-        alert("Holatni o‘zgartirishda xato: " + error.message);
-        return;
-      }
+      await db.from("restaurants").update({ active: nextActive }).eq("id", id);
       await loadRestaurants();
     }
 
     async function deleteRestaurant(id, name) {
       if (!confirm(`"${name}" restoranini bazadan o‘chirmoqchimisiz?`)) return;
-      const { error } = await db.from("restaurants").delete().eq("id", id);
-      if (error) {
-        alert("O‘chirishda xato: " + error.message);
-        return;
-      }
+      await db.from("restaurants").delete().eq("id", id);
       await loadRestaurants();
     }
 
     db.channel("super-admin-restaurants")
-      .on("postgres_changes", { event: "*", schema: "public", table: "restaurants" }, () => {
-        loadRestaurants();
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "restaurants" }, () => loadRestaurants())
       .subscribe();
 
     loadRestaurants();
